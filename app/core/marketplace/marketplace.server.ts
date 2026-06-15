@@ -18,6 +18,7 @@ export { CLS_RecordMarketplaceAppDownload } from './services/_record-app-downloa
 
 // ── US3: Admin - Gestión de accesos ───────────────────────────────────────────
 export { CLS_ListMarketplaceAccessRequests } from './services/_list-access-requests.service'
+export { CLS_ListMarketplaceClients } from './services/_list-marketplace-clients.service'
 export { CLS_DecideMarketplaceAccessRequest } from './services/_decide-access-request.service'
 export { CLS_RevokeMarketplaceAccess } from './services/_revoke-access.service'
 

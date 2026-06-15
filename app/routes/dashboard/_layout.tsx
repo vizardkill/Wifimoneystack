@@ -1,6 +1,6 @@
 import { type JSX, useEffect, useMemo, useState } from 'react'
 
-import { LayoutDashboard, LogOut, type LucideIcon, Menu, Package, ShieldCheck, Users, X } from 'lucide-react'
+import { Contact, LayoutDashboard, LogOut, type LucideIcon, Menu, Package, ShieldCheck, Users, X } from 'lucide-react'
 import { type LoaderFunctionArgs, redirect } from 'react-router'
 import { data, Form, NavLink, Outlet, useLoaderData, useLocation } from 'react-router'
 
@@ -46,6 +46,7 @@ export default function DashboardLayout(): JSX.Element {
   const navItems: NavItem[] = useMemo(
     () => [
       { to: '/dashboard/marketplace', label: 'Dashboard', icon: LayoutDashboard, end: true },
+      { to: '/dashboard/marketplace/clients', label: 'Clientes', icon: Contact, end: false },
       { to: '/dashboard/marketplace/users', label: 'Solicitudes', icon: Users, end: false },
       { to: '/dashboard/marketplace/apps', label: 'Aplicaciones', icon: Package, end: false },
       ...(role === 'SUPERADMIN' ? [{ to: '/dashboard/marketplace/admins', label: 'Administradores', icon: ShieldCheck, end: false }] : [])

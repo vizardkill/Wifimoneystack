@@ -47,6 +47,7 @@ export default [
   route('dashboard', './routes/dashboard/_layout.tsx', [
     index('./routes/dashboard/_index.tsx'),
     route('marketplace', './routes/dashboard/marketplace/_index.tsx'),
+    route('marketplace/clients', './routes/dashboard/marketplace/clients.tsx'),
     route('marketplace/users', './routes/dashboard/marketplace/users.tsx'),
     route('marketplace/apps', './routes/dashboard/marketplace/apps.tsx'),
     route('marketplace/apps/new', './routes/dashboard/marketplace/apps/new.tsx'),

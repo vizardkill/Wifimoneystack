@@ -906,3 +906,69 @@ export namespace CONFIG_PROMOTE_USER_TO_ADMIN {
     }
   }
 }
+
+// ── Admin: Vista consolidada de clientes ──────────────────────────────────────
+
+export namespace CONFIG_LIST_MARKETPLACE_CLIENTS {
+  export enum RequestStatus {
+    Pending = 'pending',
+    Error = 'error',
+    Forbidden = 'forbidden',
+    Completed = 'completed'
+  }
+
+  export type ClientRow = {
+    user_id: string
+    name: string | null
+    email: string
+    created_at: Date | string
+    email_verified: boolean
+    access_request: {
+      id: string
+      status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'REVOKED'
+      company_name: string | null
+      business_url: string | null
+      business_type: string | null
+      request_notes: string | null
+      decided_at: Date | string | null
+      created_at: Date | string
+      updated_at: Date | string
+    } | null
+    subscription: {
+      status: 'ACTIVE' | 'EXPIRED'
+      starts_at: Date | string
+      expires_at: Date | string
+    } | null
+  }
+
+  export type Summary = {
+    total_clients: number
+    pending: number
+    approved: number
+    rejected: number
+    revoked: number
+    without_request: number
+    active_subscriptions: number
+  }
+
+  export type Payload = {
+    actor_user_id: string
+    search?: string
+    status?: string
+    page?: number
+    per_page?: number
+  }
+
+  export type RequestResponse = {
+    error?: boolean
+    message?: string
+    status?: RequestStatus
+    data?: {
+      clients: ClientRow[]
+      summary: Summary
+      total: number
+      page: number
+      per_page: number
+    }
+  }
+}
