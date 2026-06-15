@@ -42,6 +42,7 @@ export class CLS_ListMarketplaceAccessRequests {
     try {
       this._result = await AccessRequestDB.listWithUser({
         status: this._payload.status_filter as MarketplaceAccessStatus | undefined,
+        search: this._payload.search,
         page: this._payload.page ?? 1,
         per_page: this._payload.per_page ?? 20
       })

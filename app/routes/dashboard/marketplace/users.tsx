@@ -24,20 +24,25 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
   const url = new URL(request.url)
   const statusFilter = url.searchParams.get('status') ?? undefined
-  const page = Number(url.searchParams.get('page') ?? '1')
+  const search = url.searchParams.get('search')?.trim() || undefined
+  const pageRaw = Number(url.searchParams.get('page') ?? '1')
+  const page = Number.isFinite(pageRaw) && pageRaw > 0 ? Math.floor(pageRaw) : 1
+  const perPage = 20
 
   const result = await new CLS_ListMarketplaceAccessRequests({
     status_filter: statusFilter,
+    search,
     page,
-    per_page: 20
+    per_page: perPage
   }).main()
 
   return data({
     requests: result.data?.requests ?? [],
     total: result.data?.total ?? 0,
-    page: result.data?.page ?? 1,
-    per_page: result.data?.per_page ?? 20,
+    page: result.data?.page ?? page,
+    per_page: result.data?.per_page ?? perPage,
     status_filter: statusFilter ?? '',
+    search: search ?? '',
     actor_id: user.id,
     error: result.error ? (result.message ?? 'No se pudieron listar las solicitudes.') : null
   })
@@ -104,7 +109,7 @@ export async function action({ request }: ActionFunctionArgs) {
 
 export default function AdminMarketplaceUsersPage(): JSX.Element {
   const actionData = useActionData<typeof action>()
-  const { requests, total, status_filter, error } = useLoaderData<typeof loader>()
+  const { requests, total, page, per_page, status_filter, search, error } = useLoaderData<typeof loader>()
   const navigation = useNavigation()
   const isSubmitting = navigation.state === 'submitting'
   const actionStatus = actionData && typeof actionData === 'object' && 'status' in actionData ? actionData.status : undefined
@@ -115,7 +120,10 @@ export default function AdminMarketplaceUsersPage(): JSX.Element {
     <MarketplaceAdminUsersShell
       requests={requests}
       total={total}
+      page={page}
+      perPage={per_page}
       statusFilter={status_filter}
+      search={search}
       loaderError={error}
       actionError={actionError}
       actionStatus={normalizedActionStatus}

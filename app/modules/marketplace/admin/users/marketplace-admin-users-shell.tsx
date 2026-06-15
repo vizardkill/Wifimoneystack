@@ -1,6 +1,6 @@
 import type { JSX } from 'react'
 
-import { CheckCircle, Clock, ShieldX, XCircle } from 'lucide-react'
+import { CheckCircle, ChevronLeft, ChevronRight, Clock, Search, ShieldX, XCircle } from 'lucide-react'
 import { Form, Link } from 'react-router'
 
 interface AccessRequestItem {
@@ -15,11 +15,29 @@ interface AccessRequestItem {
 interface MarketplaceAdminUsersShellProps {
   requests: AccessRequestItem[]
   total: number
+  page: number
+  perPage: number
   statusFilter: string
+  search: string
   loaderError: string | null
   actionError: string | null
   actionStatus?: string
   isSubmitting: boolean
+}
+
+function buildQs(params: { status?: string; search?: string; page?: number }): string {
+  const qs = new URLSearchParams()
+  if (params.status) {
+    qs.set('status', params.status)
+  }
+  if (params.search) {
+    qs.set('search', params.search)
+  }
+  if (params.page && params.page > 1) {
+    qs.set('page', String(params.page))
+  }
+  const str = qs.toString()
+  return str ? `?${str}` : '?'
 }
 
 const STATUS_BADGE: Record<string, { label: string; icon: typeof Clock; color: string }> = {
@@ -77,13 +95,20 @@ function RowActions({ req, isSubmitting }: { req: AccessRequestItem; isSubmittin
 export function MarketplaceAdminUsersShell({
   requests,
   total,
+  page,
+  perPage,
   statusFilter,
+  search,
   loaderError,
   actionError,
   actionStatus,
   isSubmitting
 }: MarketplaceAdminUsersShellProps): JSX.Element {
   const statuses = ['', 'PENDING', 'APPROVED', 'REJECTED', 'REVOKED']
+  const totalPages = Math.max(1, Math.ceil(total / perPage))
+  const currentPage = Math.min(Math.max(1, page), totalPages)
+  const rangeStart = total === 0 ? 0 : (currentPage - 1) * perPage + 1
+  const rangeEnd = Math.min(currentPage * perPage, total)
 
   return (
     <div className="space-y-6">
@@ -98,18 +123,45 @@ export function MarketplaceAdminUsersShell({
           </span>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          {statuses.map((status) => (
-            <Link
-              key={status || 'all'}
-              to={status ? `?status=${status}` : '?'}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                statusFilter === status ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              {STATUS_LABELS[status] ?? status}
-            </Link>
-          ))}
+        <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap gap-2">
+            {statuses.map((status) => (
+              <Link
+                key={status || 'all'}
+                to={buildQs({ status, search, page: 1 })}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  statusFilter === status ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {STATUS_LABELS[status] ?? status}
+              </Link>
+            ))}
+          </div>
+
+          <Form method="get" className="flex items-center gap-2">
+            {statusFilter && <input type="hidden" name="status" value={statusFilter} />}
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                name="search"
+                defaultValue={search}
+                placeholder="Buscar por nombre o correo…"
+                className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-700 outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-200 sm:w-64"
+              />
+            </div>
+            <button type="submit" className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-slate-700">
+              Buscar
+            </button>
+            {search && (
+              <Link
+                to={buildQs({ status: statusFilter, page: 1 })}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+              >
+                Limpiar
+              </Link>
+            )}
+          </Form>
         </div>
       </section>
 
@@ -168,6 +220,44 @@ export function MarketplaceAdminUsersShell({
             </tbody>
           </table>
         </div>
+
+        {total > 0 && (
+          <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-4 sm:flex-row">
+            <p className="text-xs text-slate-500">
+              Mostrando <span className="font-semibold text-slate-700">{rangeStart}</span>–<span className="font-semibold text-slate-700">{rangeEnd}</span> de{' '}
+              <span className="font-semibold text-slate-700">{total}</span>
+            </p>
+            <div className="flex items-center gap-1.5">
+              {currentPage > 1 ? (
+                <Link
+                  to={buildQs({ status: statusFilter, search, page: currentPage - 1 })}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" /> Anterior
+                </Link>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-lg border border-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-300">
+                  <ChevronLeft className="h-3.5 w-3.5" /> Anterior
+                </span>
+              )}
+              <span className="px-2 text-xs font-medium text-slate-600">
+                Página {currentPage} de {totalPages}
+              </span>
+              {currentPage < totalPages ? (
+                <Link
+                  to={buildQs({ status: statusFilter, search, page: currentPage + 1 })}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+                >
+                  Siguiente <ChevronRight className="h-3.5 w-3.5" />
+                </Link>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-lg border border-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-300">
+                  Siguiente <ChevronRight className="h-3.5 w-3.5" />
+                </span>
+              )}
+            </div>
+          </div>
+        )}
       </section>
     </div>
   )

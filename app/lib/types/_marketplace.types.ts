@@ -569,6 +569,7 @@ export namespace CONFIG_LIST_MARKETPLACE_ACCESS_REQUESTS {
 
   export type Payload = {
     status_filter?: string
+    search?: string
     page?: number
     per_page?: number
   }

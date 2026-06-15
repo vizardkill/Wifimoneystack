@@ -1,4 +1,4 @@
-import type { MarketplaceAccessRequest, MarketplaceAccessStatus } from '@prisma/client'
+import type { MarketplaceAccessRequest, MarketplaceAccessStatus, Prisma } from '@prisma/client'
 
 import { db } from '@/db.server'
 
@@ -42,10 +42,43 @@ export class AccessRequestDB {
    */
   static async listWithUser(params: {
     status?: MarketplaceAccessStatus
+    search?: string
     page: number
     per_page: number
   }): Promise<{ requests: IMarketplaceAccessRequestWithUser[]; total: number }> {
-    const where = params.status ? { status: params.status } : {}
+    const search = params.search?.trim()
+
+    // When searching, first resolve matching users (name/email) so we can filter
+    // access requests by user_id, plus match company/business fields directly.
+    let searchUserIds: string[] = []
+    if (search) {
+      const matchedUsers = await db.user
+        .findMany({
+          where: {
+            OR: [
+              { email: { contains: search, mode: 'insensitive' } },
+              { first_name: { contains: search, mode: 'insensitive' } },
+              { last_name: { contains: search, mode: 'insensitive' } }
+            ]
+          },
+          select: { id: true }
+        })
+        .catch(() => [] as Array<{ id: string }>)
+      searchUserIds = matchedUsers.map((u) => u.id)
+    }
+
+    const where: Prisma.MarketplaceAccessRequestWhereInput = {
+      ...(params.status ? { status: params.status } : {}),
+      ...(search
+        ? {
+            OR: [
+              ...(searchUserIds.length > 0 ? [{ user_id: { in: searchUserIds } }] : []),
+              { company_name: { contains: search, mode: 'insensitive' as const } },
+              { business_url: { contains: search, mode: 'insensitive' as const } }
+            ]
+          }
+        : {})
+    }
     const skip = (params.page - 1) * params.per_page
 
     const [requests, total] = await Promise.all([
