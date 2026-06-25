@@ -472,4 +472,31 @@ VALUES (
 )
 ON CONFLICT ("id") DO NOTHING;
 
+-- Media (icono + portada) para brand-builder
+INSERT INTO "marketplace_app_media" ("id","app_id","type","storage_key","public_url","alt_text","sort_order","updated_at")
+VALUES (
+  '814ec1ed-3995-4d26-8e7b-56cf5dd2cffa',
+  'e2d2b85d-174a-4723-9218-9cce88dff182',
+  'ICON',
+  'marketplace/storefronts/brand-builder/icon.svg',
+  'https://storage.googleapis.com/wifimoneystack-marketplace-assets-172797712331/marketplace/storefronts/brand-builder/icon.svg',
+  'Icono de Brand Builder',
+  0,
+  NOW()
+)
+ON CONFLICT ("id") DO NOTHING;
+
+INSERT INTO "marketplace_app_media" ("id","app_id","type","storage_key","public_url","alt_text","sort_order","updated_at")
+VALUES (
+  '81b1a4da-2469-463c-a355-ba1b570d2483',
+  'e2d2b85d-174a-4723-9218-9cce88dff182',
+  'SCREENSHOT',
+  'marketplace/storefronts/brand-builder/hero.svg',
+  'https://storage.googleapis.com/wifimoneystack-marketplace-assets-172797712331/marketplace/storefronts/brand-builder/hero.svg',
+  'Portada de Brand Builder',
+  0,
+  NOW()
+)
+ON CONFLICT ("id") DO NOTHING;
+
 COMMIT;
