@@ -414,6 +414,22 @@ VALUES
     (SELECT "id" FROM seed_actor),
     NOW(),
     NOW()
+  ),
+  (
+    'e2d2b85d-174a-4723-9218-9cce88dff182',
+    'brand-builder',
+    'Brand Builder',
+    'Convierte un producto en una marca lista para vender: nombres, mecanismo, slogan y landing.',
+    'Herramienta de branding asistida por IA que parte de la URL o ficha de un producto y genera nombres de marca, mecanismo unico, propuesta de valor, slogan y una landing descargable.',
+    'Pega la URL del producto, ajusta empaque, colores y precio, elige un estilo de marca y genera nombres, mecanismo, slogan y la landing para descargar.',
+    'WEB_LINK',
+    'ACTIVE',
+    'https://brand-builder.wifimoneystack.com',
+    NOW(),
+    (SELECT "id" FROM seed_actor),
+    (SELECT "id" FROM seed_actor),
+    NOW(),
+    NOW()
   )
 ON CONFLICT ("slug")
 DO UPDATE SET
