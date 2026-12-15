@@ -50,7 +50,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
 export async function action({ request }: ActionFunctionArgs) {
   const { getSession } = await import('@/core/auth/cookie.server')
   const { verifyUserToken } = await import('@/core/auth/verify_token.server')
-  const { CLS_DecideMarketplaceAccessRequest, CLS_RevokeMarketplaceAccess } = await import('@/core/marketplace/marketplace.server')
+  const { CLS_DecideMarketplaceAccessRequest, CLS_RevokeMarketplaceAccess, CLS_RenewMarketplaceSubscription, CLS_EndMarketplaceSubscription } =
+    await import('@/core/marketplace/marketplace.server')
+  const { parsePlanEndDate } = await import('@lib/helpers/_marketplace-subscription.helper')
 
   const session = await getSession(request.headers.get('Cookie'))
   const token = typeof session.get('token') === 'string' ? (session.get('token') as string) : ''
@@ -71,10 +73,38 @@ export async function action({ request }: ActionFunctionArgs) {
   const expectedUpdatedAtRaw = formData.get('expected_updated_at') as string | null
   const expectedUpdatedAtCandidate = expectedUpdatedAtRaw ? new Date(expectedUpdatedAtRaw) : undefined
   const expected_updated_at = expectedUpdatedAtCandidate && !Number.isNaN(expectedUpdatedAtCandidate.getTime()) ? expectedUpdatedAtCandidate : undefined
+  const user_id = (formData.get('user_id') as string | null) ?? ''
 
   let result: { error?: boolean; message?: string; status?: string } | null = null
+  let successMessage: string | null = null
 
-  if (intent === 'revoke') {
+  if (intent === 'renew') {
+    const planMode = formData.get('plan_mode') as string | null
+    const monthsRaw = Number(formData.get('months'))
+    const customRaw = formData.get('custom_expires_at') as string | null
+    const custom_expires_at = planMode === 'custom' ? parsePlanEndDate(customRaw) : null
+
+    if (planMode === 'custom' && !custom_expires_at) {
+      return data({ error: true, message: 'Indica una fecha de vencimiento válida.' }, { status: 400 })
+    }
+
+    const renewResult = await new CLS_RenewMarketplaceSubscription({
+      user_id,
+      actor_user_id: user.id,
+      months: planMode === 'custom' ? undefined : monthsRaw,
+      custom_expires_at: custom_expires_at ?? undefined,
+      reason,
+      expected_updated_at
+    }).main()
+    result = renewResult
+    if (renewResult.data) {
+      const until = renewResult.data.expires_at.toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'America/Bogota' })
+      successMessage = `Plan renovado. Vigente hasta el ${until}.`
+    }
+  } else if (intent === 'end_plan') {
+    result = await new CLS_EndMarketplaceSubscription({ user_id, actor_user_id: user.id, reason, expected_updated_at }).main()
+    successMessage = 'Vigencia finalizada. El cliente ya no puede usar el marketplace hasta que renueves su plan.'
+  } else if (intent === 'revoke') {
     result = await new CLS_RevokeMarketplaceAccess({ request_id, actor_user_id: user.id, reason, expected_updated_at }).main()
   } else if (intent === 'approve' || intent === 'reject') {
     result = await new CLS_DecideMarketplaceAccessRequest({
@@ -100,6 +130,10 @@ export async function action({ request }: ActionFunctionArgs) {
     )
   }
 
+  if (successMessage) {
+    return data({ error: false, message: successMessage })
+  }
+
   return redirect(request.url)
 }
 
@@ -109,6 +143,7 @@ export default function AdminMarketplaceClientsPage(): JSX.Element {
   const navigation = useNavigation()
   const isSubmitting = navigation.state === 'submitting'
   const actionError = actionData?.error === true ? (typeof actionData.message === 'string' ? actionData.message : 'No se pudo completar la acción.') : null
+  const actionSuccess = actionData?.error === false && typeof actionData.message === 'string' ? actionData.message : null
 
   return (
     <MarketplaceAdminClientsShell
@@ -121,7 +156,7 @@ export default function AdminMarketplaceClientsPage(): JSX.Element {
       search={search}
       loaderError={error}
       actionError={actionError}
-      actionSuccess={null}
+      actionSuccess={actionSuccess}
       isSubmitting={isSubmitting}
     />
   )

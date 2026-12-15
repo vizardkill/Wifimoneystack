@@ -34,7 +34,7 @@ export class CLS_RevokeMarketplaceAccess {
       this._requestResponse = { error: true, message: 'No se pudo revocar el acceso.' }
     }
 
-    return this._requestResponse
+    return { ...this._requestResponse, status: this._statusRequest }
   }
 
   private async _fetchRequest(): Promise<void> {

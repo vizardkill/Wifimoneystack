@@ -5,6 +5,8 @@ import { Form, Link } from 'react-router'
 
 import type { CONFIG_LIST_MARKETPLACE_CLIENTS } from '@types'
 
+import { ManagePlanDialog } from './manage-plan-dialog'
+
 type ClientRow = CONFIG_LIST_MARKETPLACE_CLIENTS.ClientRow
 type Summary = CONFIG_LIST_MARKETPLACE_CLIENTS.Summary
 
@@ -95,7 +97,12 @@ function ActionButtons({ client, isSubmitting }: { client: ClientRow; isSubmitti
           {btn('reject', 'Rechazar', 'border border-red-200 text-red-700 hover:bg-red-50')}
         </>
       )}
-      {req.status === 'APPROVED' && btn('revoke', 'Revocar', 'border border-orange-200 text-orange-700 hover:bg-orange-50')}
+      {req.status === 'APPROVED' && (
+        <>
+          <ManagePlanDialog client={client} />
+          {btn('revoke', 'Revocar', 'border border-orange-200 text-orange-700 hover:bg-orange-50')}
+        </>
+      )}
       {(req.status === 'REJECTED' || req.status === 'REVOKED') && btn('approve', 'Reaprobar', 'bg-emerald-600 text-white hover:bg-emerald-700')}
     </div>
   )
@@ -147,7 +154,9 @@ export function MarketplaceAdminClientsShell({
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="flex flex-col gap-1">
           <h1 className="font-heading text-2xl font-bold text-slate-900">Clientes</h1>
-          <p className="text-sm text-slate-600">Vista total de clientes con su estado de acceso y vigencia. Gestiona aprobaciones desde aquí.</p>
+          <p className="text-sm text-slate-600">
+            Vista total de clientes con su estado de acceso y vigencia. Gestiona aprobaciones, renovaciones y retiro de planes desde aquí.
+          </p>
         </div>
 
         {summary && (

@@ -12,7 +12,7 @@ export interface MarketplaceClientRow {
     MarketplaceAccessRequest,
     'id' | 'status' | 'company_name' | 'business_url' | 'business_type' | 'request_notes' | 'decided_at' | 'created_at' | 'updated_at'
   > | null
-  subscription: Pick<MarketplaceUserSubscription, 'status' | 'starts_at' | 'expires_at'> | null
+  subscription: Pick<MarketplaceUserSubscription, 'status' | 'starts_at' | 'expires_at' | 'updated_at'> | null
 }
 
 const ACCESS_STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'REVOKED'] as const
@@ -94,7 +94,7 @@ export class MarketplaceClientDB {
       }),
       db.marketplaceUserSubscription.findMany({
         where: { user_id: { in: userIds } },
-        select: { user_id: true, status: true, starts_at: true, expires_at: true }
+        select: { user_id: true, status: true, starts_at: true, expires_at: true, updated_at: true }
       })
     ])
 
@@ -123,7 +123,7 @@ export class MarketplaceClientDB {
               updated_at: req.updated_at
             }
           : null,
-        subscription: sub ? { status: sub.status, starts_at: sub.starts_at, expires_at: sub.expires_at } : null
+        subscription: sub ? { status: sub.status, starts_at: sub.starts_at, expires_at: sub.expires_at, updated_at: sub.updated_at } : null
       }
     })
 

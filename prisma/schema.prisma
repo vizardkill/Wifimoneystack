@@ -202,6 +202,8 @@ enum MarketplaceAuditAction {
   APP_STOREFRONT_DRAFT_SAVED
   APP_STOREFRONT_PUBLISHED
   APP_STOREFRONT_MEDIA_UPDATED
+  SUBSCRIPTION_RENEWED
+  SUBSCRIPTION_ENDED
 }
 
 // ── Marketplace Models ─────────────────────────────────────────────────────────

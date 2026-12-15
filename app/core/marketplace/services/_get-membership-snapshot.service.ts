@@ -2,6 +2,7 @@ import { AccessRequestDB } from '@/core/marketplace/db/access-request.db'
 import { MarketplaceSubscriptionDB } from '@/core/marketplace/db/marketplace-subscription.db'
 
 import { trackError } from '@lib/functions/_track_error.function'
+import { addMonthsPreservingCalendar, DEFAULT_PLAN_MONTHS } from '@lib/helpers/_marketplace-subscription.helper'
 
 import { CONFIG_GET_MARKETPLACE_MEMBERSHIP_SNAPSHOT, type MarketplaceMembershipSnapshot } from '@types'
 
@@ -9,24 +10,10 @@ type RequestStatus = CONFIG_GET_MARKETPLACE_MEMBERSHIP_SNAPSHOT.RequestStatus
 type RequestResponse = CONFIG_GET_MARKETPLACE_MEMBERSHIP_SNAPSHOT.RequestResponse
 type Payload = CONFIG_GET_MARKETPLACE_MEMBERSHIP_SNAPSHOT.Payload
 
-const SIX_MONTHS = 6
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 
 const clamp = (value: number, min: number, max: number): number => {
   return Math.min(max, Math.max(min, value))
-}
-
-const addMonthsPreservingCalendar = (baseDate: Date, months: number): Date => {
-  const result = new Date(baseDate)
-  const originalDay = result.getDate()
-
-  result.setMonth(result.getMonth() + months)
-  if (result.getDate() < originalDay) {
-    // Ajusta correctamente meses cortos cuando el día inicial no existe (ej. 31 -> 30/28)
-    result.setDate(0)
-  }
-
-  return result
 }
 
 const toMembershipAccessStatus = (value: string | null | undefined): MarketplaceMembershipSnapshot['access_status'] => {
@@ -107,7 +94,7 @@ export class CLS_GetMarketplaceMembershipSnapshot {
         this._subscription = await MarketplaceSubscriptionDB.createFromApproval({
           user_id: this._payload.user_id,
           starts_at: approvedAt,
-          expires_at: addMonthsPreservingCalendar(approvedAt, SIX_MONTHS)
+          expires_at: addMonthsPreservingCalendar(approvedAt, DEFAULT_PLAN_MONTHS)
         })
       } catch (err) {
         // Concurrencia: si otra request creó la fila, reintentar lectura antes de degradar.
@@ -176,7 +163,7 @@ export class CLS_GetMarketplaceMembershipSnapshot {
 
     const fallbackStartsAt = this._accessRequest?.decided_at ?? new Date()
     const startsAt = this._subscription?.starts_at ?? fallbackStartsAt
-    const expiresAt = this._subscription?.expires_at ?? addMonthsPreservingCalendar(startsAt, SIX_MONTHS)
+    const expiresAt = this._subscription?.expires_at ?? addMonthsPreservingCalendar(startsAt, DEFAULT_PLAN_MONTHS)
     const timeline = buildTimelineMetrics(startsAt, expiresAt)
     const isExpired = timeline.days_remaining <= 0
 

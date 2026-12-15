@@ -658,6 +658,75 @@ export namespace CONFIG_REVOKE_MARKETPLACE_ACCESS {
   }
 }
 
+// ── US3: Renovar vigencia / plan (admin) ──────────────────────────────────────
+
+export namespace CONFIG_RENEW_MARKETPLACE_SUBSCRIPTION {
+  export enum RequestStatus {
+    Pending = 'pending',
+    Error = 'error',
+    NotFound = 'not_found',
+    Conflict = 'conflict',
+    InvalidInput = 'invalid_input',
+    NotApproved = 'not_approved',
+    Completed = 'completed'
+  }
+
+  export type Payload = {
+    user_id: string
+    actor_user_id: string
+    /** Duración a sumar (1, 3, 6 o 12 meses). Excluyente con custom_expires_at. */
+    months?: number
+    /** Fecha de vencimiento exacta elegida por el admin. */
+    custom_expires_at?: Date
+    reason?: string
+    expected_updated_at?: Date
+  }
+
+  export type RequestResponse = {
+    error?: boolean
+    message?: string
+    status?: RequestStatus
+    data?: {
+      user_id: string
+      starts_at: Date
+      expires_at: Date
+      previous_expires_at: Date | null
+      extended_from_current: boolean
+    }
+  }
+}
+
+// ── US3: Finalizar vigencia / retirar plan (admin) ────────────────────────────
+
+export namespace CONFIG_END_MARKETPLACE_SUBSCRIPTION {
+  export enum RequestStatus {
+    Pending = 'pending',
+    Error = 'error',
+    NotFound = 'not_found',
+    Conflict = 'conflict',
+    AlreadyExpired = 'already_expired',
+    Completed = 'completed'
+  }
+
+  export type Payload = {
+    user_id: string
+    actor_user_id: string
+    reason?: string
+    expected_updated_at?: Date
+  }
+
+  export type RequestResponse = {
+    error?: boolean
+    message?: string
+    status?: RequestStatus
+    data?: {
+      user_id: string
+      expires_at: Date
+      previous_expires_at: Date
+    }
+  }
+}
+
 // ── US4: Crear/editar app (admin) ─────────────────────────────────────────────
 
 export namespace CONFIG_LIST_ADMIN_MARKETPLACE_APPS {
@@ -939,6 +1008,7 @@ export namespace CONFIG_LIST_MARKETPLACE_CLIENTS {
       status: 'ACTIVE' | 'EXPIRED'
       starts_at: Date | string
       expires_at: Date | string
+      updated_at: Date | string
     } | null
   }
 

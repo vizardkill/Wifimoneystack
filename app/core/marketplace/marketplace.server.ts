@@ -21,6 +21,8 @@ export { CLS_ListMarketplaceAccessRequests } from './services/_list-access-reque
 export { CLS_ListMarketplaceClients } from './services/_list-marketplace-clients.service'
 export { CLS_DecideMarketplaceAccessRequest } from './services/_decide-access-request.service'
 export { CLS_RevokeMarketplaceAccess } from './services/_revoke-access.service'
+export { CLS_RenewMarketplaceSubscription } from './services/_renew-subscription.service'
+export { CLS_EndMarketplaceSubscription } from './services/_end-subscription.service'
 
 // ── US4: Admin - Catálogo de apps ─────────────────────────────────────────────
 export { CLS_ListAdminMarketplaceApps } from './services/_list-admin-apps.service'

@@ -1,8 +1,10 @@
 import { AccessRequestDB } from '@/core/marketplace/db/access-request.db'
+import { MarketplaceSubscriptionDB } from '@/core/marketplace/db/marketplace-subscription.db'
 
 import { trackError } from '@lib/functions/_track_error.function'
 import { isValidAccessTransition } from '@lib/helpers/_marketplace-access.helper'
 import { buildAccessAuditMeta, writeMarketplaceAuditEvent } from '@lib/helpers/_marketplace-audit.helper'
+import { addMonthsPreservingCalendar, DEFAULT_PLAN_MONTHS } from '@lib/helpers/_marketplace-subscription.helper'
 
 import { CONFIG_DECIDE_MARKETPLACE_ACCESS_REQUEST } from '@types'
 
@@ -21,7 +23,7 @@ export class CLS_DecideMarketplaceAccessRequest {
   }
 
   public async main(): Promise<RequestResponse> {
-    const steps = [this._fetchRequest, this._validateTransition, this._applyDecision, this._writeAudit, this._buildSuccess]
+    const steps = [this._fetchRequest, this._validateTransition, this._applyDecision, this._syncSubscriptionOnApproval, this._writeAudit, this._buildSuccess]
 
     for (const step of steps) {
       if (this._statusRequest === CONFIG_DECIDE_MARKETPLACE_ACCESS_REQUEST.RequestStatus.Pending) {
@@ -34,7 +36,7 @@ export class CLS_DecideMarketplaceAccessRequest {
       this._requestResponse = { error: true, message: 'No se pudo procesar la decisión.' }
     }
 
-    return this._requestResponse
+    return { ...this._requestResponse, status: this._statusRequest }
   }
 
   private async _fetchRequest(): Promise<void> {
@@ -85,6 +87,35 @@ export class CLS_DecideMarketplaceAccessRequest {
       this._statusRequest = CONFIG_DECIDE_MARKETPLACE_ACCESS_REQUEST.RequestStatus.Error
       this._requestResponse = { error: true, message: 'Error actualizando la solicitud.' }
       trackError({ error: err as Error, method: 'CLS_DecideMarketplaceAccessRequest._applyDecision', controller: 'marketplace' })
+    }
+  }
+
+  /**
+   * Al (re)aprobar, garantiza una vigencia activa: si el cliente no tiene plan o el anterior
+   * ya venció, arranca un plan nuevo desde hoy. Un plan todavía vigente se respeta tal cual.
+   */
+  private async _syncSubscriptionOnApproval(): Promise<void> {
+    if (this._payload.decision !== 'APPROVED') {
+      return
+    }
+
+    try {
+      const userId = this._existing!.user_id
+      const now = new Date()
+      const current = await MarketplaceSubscriptionDB.findByUserId(userId)
+      if (current && current.expires_at.getTime() > now.getTime()) {
+        return
+      }
+
+      await MarketplaceSubscriptionDB.resetPeriod({
+        user_id: userId,
+        starts_at: now,
+        expires_at: addMonthsPreservingCalendar(now, DEFAULT_PLAN_MONTHS),
+        actor_user_id: this._payload.actor_user_id
+      })
+    } catch (err) {
+      // La decisión ya quedó guardada; el admin puede renovar el plan manualmente.
+      trackError({ error: err as Error, method: 'CLS_DecideMarketplaceAccessRequest._syncSubscriptionOnApproval', controller: 'marketplace' })
     }
   }
 

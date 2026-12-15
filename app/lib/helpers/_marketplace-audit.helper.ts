@@ -84,3 +84,25 @@ export function buildAdminPromotionAuditMeta(params: { target_email: string; pre
     timestamp: new Date().toISOString()
   }
 }
+
+/**
+ * Construir metadata de auditoría para cambios de vigencia (renovar / finalizar plan).
+ */
+export function buildSubscriptionAuditMeta(params: {
+  previous_starts_at: Date | null
+  previous_expires_at: Date | null
+  new_starts_at: Date
+  new_expires_at: Date
+  months?: number
+  custom_expires_at?: Date
+}): Record<string, unknown> {
+  return {
+    previous_starts_at: params.previous_starts_at?.toISOString() ?? null,
+    previous_expires_at: params.previous_expires_at?.toISOString() ?? null,
+    new_starts_at: params.new_starts_at.toISOString(),
+    new_expires_at: params.new_expires_at.toISOString(),
+    months: params.months,
+    custom_expires_at: params.custom_expires_at?.toISOString(),
+    timestamp: new Date().toISOString()
+  }
+}

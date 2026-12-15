@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import { AccessRequestDB } from '@/core/marketplace/db/access-request.db'
 import { MarketplaceAuditEventDB } from '@/core/marketplace/db/marketplace-audit-event.db'
+import { MarketplaceSubscriptionDB } from '@/core/marketplace/db/marketplace-subscription.db'
 import { CLS_DecideMarketplaceAccessRequest } from '@/core/marketplace/services/_decide-access-request.service'
 
 import { overrideStaticMethod, withOverrides } from '../helpers/mock-static'
@@ -36,6 +37,18 @@ test('integración first-write-wins: la primera decisión se persiste y la segun
       }
       return { updated: false, record: null }
     }),
+    overrideStaticMethod(MarketplaceSubscriptionDB, 'findByUserId', async () => null),
+    overrideStaticMethod(MarketplaceSubscriptionDB, 'resetPeriod', async (params) => ({
+      id: 'sub-int-1',
+      user_id: params.user_id,
+      status: 'ACTIVE' as const,
+      starts_at: params.starts_at,
+      expires_at: params.expires_at,
+      renewed_at: null,
+      renewed_by_user_id: params.actor_user_id,
+      created_at: params.starts_at,
+      updated_at: params.starts_at
+    })),
     overrideStaticMethod(MarketplaceAuditEventDB, 'create', async (input) => {
       auditWrites += 1
       return {
